@@ -1,0 +1,266 @@
+package com.dhanantry.scapeandrunparasites.entity.monster;
+
+import com.dhanantry.scapeandrunparasites.block.IMetaName;
+import com.dhanantry.scapeandrunparasites.entity.ai.misc.EntityParasiteBase;
+import com.dhanantry.scapeandrunparasites.init.SRPBlocks;
+import com.dhanantry.scapeandrunparasites.util.config.SRPConfig;
+import net.minecraft.block.Block;
+import net.minecraft.block.BlockEndGateway;
+import net.minecraft.block.BlockEndPortalFrame;
+import net.minecraft.block.BlockLiquid;
+import net.minecraft.block.BlockPortal;
+import net.minecraft.block.material.Material;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.SharedMonsterAttributes;
+import net.minecraft.entity.ai.EntityAIAttackMelee;
+import net.minecraft.init.Blocks;
+import net.minecraft.potion.PotionEffect;
+import net.minecraft.util.DamageSource;
+import net.minecraft.util.EnumParticleTypes;
+import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.world.World;
+import net.minecraftforge.event.ForgeEventFactory;
+
+public class EntityWaveShock extends EntityParasiteBase {
+   private int raaa;
+   private double targetX;
+   private double targetY;
+   private double targetZ;
+   private int duration;
+   private boolean canTarget;
+   EntityParasiteBase caster;
+
+   public EntityWaveShock(World worldIn) {
+      super(worldIn);
+      this.setSize(3.1F, 0.2F);
+      this.tasks.removeTask(this.aiWander);
+      this.tasks.removeTask(this.folow);
+      this.killcount = -10.0;
+      this.MiniDamage = 0.1F;
+      this.canTarget = true;
+      this.duration = 1;
+   }
+
+   public EntityWaveShock(World worldIn, EntityParasiteBase father) {
+      this(worldIn);
+      this.caster = father;
+   }
+
+   protected void initEntityAI() {
+      this.tasks.addTask(3, new EntityAIAttackMelee(this, 1.0, false));
+   }
+
+   protected void applyEntityAttributes() {
+      super.applyEntityAttributes();
+      this.getEntityAttribute(SharedMonsterAttributes.MAX_HEALTH).setBaseValue(1.0);
+      this.getEntityAttribute(SharedMonsterAttributes.MOVEMENT_SPEED).setBaseValue(0.5);
+      this.getEntityAttribute(SharedMonsterAttributes.KNOCKBACK_RESISTANCE).setBaseValue(1.0);
+      this.getEntityAttribute(SharedMonsterAttributes.FOLLOW_RANGE).setBaseValue(20.0);
+   }
+
+   public void setDamages(double baseDamage, float min, int range, int durationF) {
+      this.getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE).setBaseValue(baseDamage);
+      this.MiniDamage = min;
+      this.raaa = range;
+      this.duration = durationF;
+   }
+
+   @Override
+   public int getParasiteIDRegister() {
+      return 213;
+   }
+
+   public void onUpdate() {
+      super.onUpdate();
+      if (this.world.isRemote) {
+         IBlockState state = this.world.getBlockState(this.getPosition().down());
+         if (state.getBlock() != Blocks.AIR) {
+            int id = Block.getStateId(state);
+
+            for (int i = 0; i < 35; i++) {
+               this.world
+                  .spawnParticle(
+                     EnumParticleTypes.BLOCK_CRACK,
+                     this.posX + (double)this.rand.nextFloat() * (double)this.width * 1.2 * 2.0 - (double)this.width * 1.2,
+                     this.posY,
+                     this.posZ + (double)this.rand.nextFloat() * (double)this.width * 1.2 * 2.0 - (double)this.width * 1.2,
+                     this.rand.nextGaussian() * 0.02,
+                     this.rand.nextGaussian() + 140.0,
+                     this.rand.nextGaussian() * 0.02,
+                     new int[]{id}
+                  );
+            }
+         }
+      } else {
+         if (this.targetX == 0.0 || this.caster == null) {
+            this.setDead();
+            return;
+         }
+
+         if (this.world.getBlockState(this.getPosition()).getBlock() instanceof BlockLiquid) {
+            this.setDead();
+            return;
+         }
+
+         if (this.ticksExisted > 20) {
+            if (this.posX == this.prevPosX || this.posZ == this.prevPosZ) {
+               this.setDead();
+            }
+
+            if (this.ticksExisted > 20 * this.duration) {
+               this.setDead();
+               return;
+            }
+         }
+
+         this.skillBreakBlocks();
+         float f = this.width / 2.0F;
+         float f1 = this.height;
+         AxisAlignedBB axisalignedbb = new AxisAlignedBB(
+               this.posX - (double)f,
+               this.posY,
+               this.posZ - (double)f,
+               this.posX + (double)f,
+               this.posY + (double)f1,
+               this.posZ + (double)f
+            )
+            .grow(1.5, 0.2, 1.5);
+
+         for (EntityLivingBase mob : this.world.getEntitiesWithinAABB(EntityLivingBase.class, axisalignedbb)) {
+            if (!(mob instanceof EntityParasiteBase)) {
+               this.attackEntityAsMob(mob);
+            }
+         }
+
+         if (this.getDistanceSq(this.targetX, this.targetY, this.targetZ) > 2.0) {
+            this.getMoveHelper().setMoveTo(this.targetX, this.targetY, this.targetZ, 0.6);
+         }
+
+         if (this.posX == this.targetX && this.posZ == this.targetZ) {
+            this.setDead();
+         }
+      }
+   }
+
+   protected void jump() {
+      this.setDead();
+   }
+
+   @Override
+   public boolean attackEntityFrom(DamageSource source, float amount) {
+      return false;
+   }
+
+   @Override
+   public boolean isPotionApplicable(PotionEffect potioneffectIn) {
+      return false;
+   }
+
+   @Override
+   public boolean attackEntityAsMob(Entity entityIn) {
+      if (this.caster == null) {
+         return false;
+      } else {
+         boolean flag = this.caster.attackEntityAsMob(entityIn);
+         if (flag) {
+            entityIn.motionY += 0.64645;
+         }
+
+         return flag;
+      }
+   }
+
+   @Override
+   protected void collideWithEntity(Entity entityIn) {
+   }
+
+   protected void collideWithNearbyEntities() {
+   }
+
+   public AxisAlignedBB getCollisionBoundingBox() {
+      return new AxisAlignedBB(0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+   }
+
+   public void setAttackTarget(EntityLivingBase entitylivingbaseIn) {
+      if (this.ticksExisted <= 40 && this.caster != null && entitylivingbaseIn != null) {
+         if (this.canTarget) {
+            this.targetX = entitylivingbaseIn.posX;
+            this.targetY = this.caster.posY;
+            this.targetZ = entitylivingbaseIn.posZ;
+            this.blockH = this.caster.getBlockH();
+            this.BGrange = 2;
+            this.BGheight = 3;
+            this.canTarget = false;
+         }
+      } else {
+         this.setDead();
+      }
+   }
+
+   @Override
+   public void skillBreakBlocks() {
+      if (!this.isDead && this.caster != null) {
+         int blocksbroke = 0;
+         if (ForgeEventFactory.getMobGriefingEvent(this.world, this)) {
+            int i1 = MathHelper.floor(this.posY);
+            double l1 = this.posX;
+            double i2 = this.posZ;
+            boolean flag = false;
+            int Brangeatm = this.BGrange;
+            int offsetT = 0;
+
+            for (int k2 = -1 * this.BGrange; k2 <= 1 * this.BGrange; k2++) {
+               for (int l2 = -1 * this.BGrange; l2 <= 1 * this.BGrange; l2++) {
+                  for (int j = offsetT; j <= this.BGheight + offsetT; j++) {
+                     double i3 = l1 + (double)k2;
+                     double k = (double)(i1 + j);
+                     double l = i2 + (double)l2;
+                     BlockPos blockpos = new BlockPos(i3, k, l);
+                     IBlockState iblockstate = this.world.getBlockState(blockpos);
+                     Block block = iblockstate.getBlock();
+                     float bHard = iblockstate.getBlockHardness(this.world, blockpos);
+                     if (bHard <= this.blockH
+                        && bHard > 0.0F
+                        && (!(block instanceof IMetaName) || block == SRPBlocks.ParasiteCanister)
+                        && block != SRPBlocks.BiomeHeart
+                        && block != SRPBlocks.ColonyHeart
+                        && block != SRPBlocks.ParasiteRubbleDense
+                        && block != SRPBlocks.ParasiteCanisterActive
+                        && block != SRPBlocks.dodN
+                        && !(block instanceof BlockLiquid)
+                        && !(block instanceof BlockPortal)
+                        && !(block instanceof BlockEndGateway)
+                        && !(block instanceof BlockEndPortalFrame)
+                        && iblockstate.getMaterial() != Material.PORTAL) {
+                        String name = block.getRegistryName().toString();
+                        if (!this.blockException(name)
+                           && block != Blocks.AIR
+                           && block.canEntityDestroy(iblockstate, this.world, blockpos, this)
+                           && ForgeEventFactory.onEntityDestroyBlock(this, blockpos, iblockstate)) {
+                           if (!SRPConfig.cystActive) {
+                              this.destroyBlockPos(blockpos, SRPConfig.doTileDrops);
+                           } else {
+                              int meta = block.getMetaFromState(iblockstate);
+                              flag = this.destroyBlockPos(blockpos, false) || flag;
+                              if (SRPConfig.doTileDrops) {
+                                 this.caster.addToBlockInv(name + ";" + meta);
+                              }
+                           }
+
+                           blocksbroke++;
+                        }
+                     }
+                  }
+               }
+            }
+
+            this.BGrange = Brangeatm;
+            this.SkillBGflag = true;
+         }
+      }
+   }
+}
