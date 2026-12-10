@@ -132,8 +132,9 @@ public class EntityDodT extends EntityPStationary {
 
    @Override
    protected boolean processInteract(EntityPlayer player, EnumHand hand) {
+      // SRPMixins fix: client always returned true, cancelling all right-click actions
       if (this.world.isRemote) {
-         return true;
+         return super.processInteract(player, hand);
       } else {
          Item wea = player.getItemStackFromSlot(EntityEquipmentSlot.MAINHAND).getItem();
          if (wea != SRPItems.itembase) {
