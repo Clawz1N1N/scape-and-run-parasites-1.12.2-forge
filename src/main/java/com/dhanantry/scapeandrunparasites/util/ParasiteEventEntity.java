@@ -100,20 +100,19 @@ public class ParasiteEventEntity {
    }
 
    public static boolean checkName(String name, String[] list, boolean inverted) {
-      boolean inv = false;
-      if (list.length != 0) {
-         if (inverted) {
-            inv = true;
-         }
+      // SRPMixins fix: empty whitelist must not act as a blacklist entry for every entity
+      if (list.length == 0) {
+         return false;
+      }
 
-         for (String i : list) {
-            if (inverted) {
-               if (name.contains(i)) {
-                  return false;
-               }
-            } else if (name.contains(i)) {
-               return true;
+      boolean inv = inverted;
+      for (String i : list) {
+         if (inverted) {
+            if (name.contains(i)) {
+               return false;
             }
+         } else if (name.contains(i)) {
+            return true;
          }
       }
 
@@ -1332,9 +1331,15 @@ public class ParasiteEventEntity {
    }
 
    public static void alertAllPlayerDim(World worldIn, String message, int warning) {
+      // SRPMixins fix: the moving sound packet was sent once per player instead of once per dimension
+      boolean alreadySentMovingSound = false;
+
       for (EntityPlayer entityPlayer : worldIn.playerEntities) {
          entityPlayer.sendMessage(new TextComponentString(message));
-         SRPMain.network.sendToDimension(new SRPPacketMovingSound(warning), worldIn.provider.getDimension());
+         if (!alreadySentMovingSound) {
+            SRPMain.network.sendToDimension(new SRPPacketMovingSound(warning), worldIn.provider.getDimension());
+            alreadySentMovingSound = true;
+         }
       }
 
       if (warning == -7 && message.equals("Phase decreased")) {

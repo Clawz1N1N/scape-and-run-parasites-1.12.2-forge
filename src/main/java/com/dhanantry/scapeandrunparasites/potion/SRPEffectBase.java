@@ -350,13 +350,16 @@ public class SRPEffectBase extends Potion {
          String mobname = null;
 
          try {
-            mobname = EntityList.getKey(entity).toString();
+            // SRPMixins fix: player entities are not in the forge entity list, so they need special handling
+            net.minecraft.util.ResourceLocation entityKey = EntityList.getKey(entity);
+            mobname = entityKey == null ? "minecraft:player" : entityKey.toString();
          } catch (Exception var12) {
             SRPMain.logger.log(Level.ERROR, "Problem with needler and an entity", var12);
             return;
          }
 
-         if (ParasiteEventEntity.checkName(mobname, SRPConfigSystems.needlerImmuneList, SRPConfigSystems.needlerImmuneListWhite)) {
+         if (!(entity instanceof EntityPlayer)
+            && ParasiteEventEntity.checkName(mobname, SRPConfigSystems.needlerImmuneList, SRPConfigSystems.needlerImmuneListWhite)) {
             return;
          }
 
@@ -367,10 +370,11 @@ public class SRPEffectBase extends Potion {
          }
 
          float damagee = entity.getMaxHealth() * SRPConfigSystems.needlerDamage;
+         // SRPMixins fix: SRP used max(a,b) instead of correctly using min(a,b)
          if (entity instanceof EntityPlayer) {
-            damagee = Math.max(damagee, SRPConfigSystems.needlerMaxDamPlayer);
+            damagee = Math.min(damagee, SRPConfigSystems.needlerMaxDamPlayer);
          } else {
-            damagee = Math.max(damagee, SRPConfigSystems.needlerMaxDamMonster);
+            damagee = Math.min(damagee, SRPConfigSystems.needlerMaxDamMonster);
          }
 
          entity.setHealth(f1 - damagee);

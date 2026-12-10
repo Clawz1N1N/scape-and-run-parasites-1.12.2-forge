@@ -205,4 +205,9 @@ public class WeaponToolRangeBase extends ItemBow {
          tooltip.add(TextFormatting.BLACK + I18n.format("tootip.srparasites.weaponr." + this.idTool * 100, new Object[0]));
       }
    }
+
+   // SRPMixins fix: living/sentient bows are repairable with tendrons
+   public boolean getIsRepairable(ItemStack toRepair, ItemStack repair) {
+      return toRepair.getItem() instanceof WeaponToolRangeBase && repair.getItem().equals(com.dhanantry.scapeandrunparasites.init.SRPItems.tendrons);
+   }
 }
