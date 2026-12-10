@@ -23,11 +23,11 @@ public class SRPPotions {
    public static final Potion CORRO_E = new SRPEffectBase("corrosive", true, 894257, 0, 0);
    public static final Potion VIRA_E = new SRPEffectBase("viral", true, 894257, 0, 0);
    public static final Potion RAGE_E = new SRPEffectBase("rage", true, 894257, 0, 0)
-      .registerPotionAttributeModifier(SharedMonsterAttributes.MOVEMENT_SPEED, UUID.randomUUID().toString(), SRPConfigSystems.rageSpeed, 2)
-      .registerPotionAttributeModifier(SharedMonsterAttributes.ATTACK_DAMAGE, UUID.randomUUID().toString(), SRPConfigSystems.rageDamage, 2);
+      .registerPotionAttributeModifier(SharedMonsterAttributes.MOVEMENT_SPEED, "f9b296d4-d0b9-4329-b5da-4ff586379b3a", SRPConfigSystems.rageSpeed, 2)
+      .registerPotionAttributeModifier(SharedMonsterAttributes.ATTACK_DAMAGE, "2f887c3e-f25c-4f37-bf9e-e4cca1a0d237", SRPConfigSystems.rageDamage, 2);
    public static final Potion EPEL_E = new SRPEffectBase("repel", true, 894257, 0, 0);
    public static final Potion SENS_E = new SRPEffectBase("senses", true, 894257, 0, 0)
-      .registerPotionAttributeModifier(SharedMonsterAttributes.FOLLOW_RANGE, UUID.randomUUID().toString(), 0.1, 2);
+      .registerPotionAttributeModifier(SharedMonsterAttributes.FOLLOW_RANGE, "8f75c318-6702-4087-b2b9-fdb1cdef1bd0", 0.1, 2);
    public static final Potion PREY_E = new SRPEffectBase("prey", true, 894257, 0, 0);
    public static final Potion DEBAR_E = new SRPEffectBase("debar", true, 894258, 0, 0);
    public static final Potion DLER_E = new SRPEffectBase("needler", true, 894258, 0, 0);
@@ -60,6 +60,11 @@ public class SRPPotions {
       .setRegistryName("srparasites:pivot");
 
    public static void applyStackPotion(Potion effect, EntityLivingBase in, int duration, int amp) {
+      // SRPMixins fix: potion effects were applied on client side, making them never run out but also not do anything
+      if (in.world.isRemote) {
+         return;
+      }
+
       if (amp >= 0) {
          if (amp + 1 >= 256) {
             return;
@@ -86,7 +91,6 @@ public class SRPPotions {
                }
 
                lockAmp = Integer.parseInt(here[1]);
-               System.out.println("p " + name + " a " + lockAmp + " f " + flag.getAmplifier());
                if (amp > lockAmp || flag.getAmplifier() + 1 > lockAmp) {
                   in.addPotionEffect(new PotionEffect(effect, duration, lockAmp, false, false));
                   return;
@@ -119,6 +123,11 @@ public class SRPPotions {
    }
 
    public static boolean applySense(EntityLivingBase in, int duration, double rangeToCover, int withLimit) {
+      // SRPMixins fix: potion effects must not be applied client side
+      if (in.world.isRemote) {
+         return false;
+      }
+
       if (in instanceof EntityPStationary) {
          return false;
       } else if (rangeToCover >= (double)(withLimit * withLimit)) {

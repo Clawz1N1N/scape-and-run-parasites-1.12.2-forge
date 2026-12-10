@@ -291,10 +291,14 @@ public class WeaponMeleeMaul extends WeaponToolMeleeBase {
    @Override
    public void addInformation(ItemStack stack, World worldIn, List<String> tooltip, ITooltipFlag flagIn) {
       super.addInformation(stack, worldIn, tooltip, flagIn);
-      tooltip.add(TextFormatting.YELLOW + I18n.format("tootip.srparasites.weaponm." + this.idTool, new Object[0]));
-      tooltip.add(TextFormatting.RED + I18n.format("tootip.srparasites.weaponm." + this.idTool * 10, new Object[0]));
+      // SRPMixins fix: sentient maul used wrong lang keys (10/100) which belong to a different weapon
+      int mainKey = this.idTool == 10 ? 69 : this.idTool;
+      int effectKey = this.idTool == 10 ? 169 : this.idTool * 10;
+      int scentKey = this.idTool == 10 ? 1069 : this.idTool * 100;
+      tooltip.add(TextFormatting.YELLOW + I18n.format("tootip.srparasites.weaponm." + mainKey, new Object[0]));
+      tooltip.add(TextFormatting.RED + I18n.format("tootip.srparasites.weaponm." + effectKey, new Object[0]));
       if (this.calling && SRPConfigSystems.useScent) {
-         tooltip.add(TextFormatting.BLACK + I18n.format("tootip.srparasites.weaponm." + this.idTool * 100, new Object[0]));
+         tooltip.add(TextFormatting.BLACK + I18n.format("tootip.srparasites.weaponm." + scentKey, new Object[0]));
       }
    }
 }

@@ -121,6 +121,12 @@ public class WeaponToolMeleeBase extends ItemSword implements IHaveReach {
                   compound.setInteger("srpkills", 0);
                   stack.shrink(1);
                   ItemStack stackW = new ItemStack(this.getNext(), 1);
+                  // SRPMixins fix: living -> sentient evolution must keep NBT (enchants etc)
+                  NBTTagCompound oldTags = stack.getTagCompound();
+                  if (oldTags != null) {
+                     stackW.setTagCompound(oldTags.copy());
+                  }
+
                   EntityItem entityitem = new EntityItem(worldIn, entityIn.posX, entityIn.posY, entityIn.posZ, stackW);
                   entityitem.setDefaultPickupDelay();
                   worldIn.spawnEntity(entityitem);
@@ -148,6 +154,11 @@ public class WeaponToolMeleeBase extends ItemSword implements IHaveReach {
    }
 
    public void addInformation(ItemStack stack, World worldIn, List<String> tooltip, ITooltipFlag flagIn) {
+      // SRPMixins fix: do not write the "---> xyz (srpkills)" tooltip on sentient weapons
+      if (this.getNext() != null) {
+         return;
+      }
+
       NBTTagCompound compound = stack.getTagCompound();
       if (compound != null) {
          tooltip.add(TextFormatting.BLUE + "---> " + compound.getInteger("srpkills"));
