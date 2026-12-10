@@ -35,7 +35,18 @@ public class SRPWorldData extends WorldSavedData {
       super(name);
    }
 
+   private static SRPWorldData clientSRPData = null;
+
    public static SRPWorldData get(World world) {
+      // SRPMixins fix: SRP allows clientside read of SRPWorldData which would overwrite server data in singleplayer
+      if (world.isRemote) {
+         if (clientSRPData == null) {
+            clientSRPData = new SRPWorldData("SRPMixins_protects_your_nodes");
+         }
+
+         return clientSRPData;
+      }
+
       MapStorage storage = world.getPerWorldStorage();
       instance = (SRPWorldData)storage.getOrLoadData(SRPWorldData.class, "srparasites_data");
       if (instance == null) {

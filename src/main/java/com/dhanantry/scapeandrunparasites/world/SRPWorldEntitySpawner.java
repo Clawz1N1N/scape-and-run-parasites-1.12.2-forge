@@ -1,6 +1,8 @@
 package com.dhanantry.scapeandrunparasites.world;
 
 import com.dhanantry.scapeandrunparasites.entity.ai.misc.EntityParasiteBase;
+import com.dhanantry.scapeandrunparasites.util.config.SRPConfigMobs;
+import net.minecraft.entity.Entity;
 import com.dhanantry.scapeandrunparasites.init.SRPSpawning;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
@@ -116,6 +118,21 @@ public class SRPWorldEntitySpawner {
                            }
 
                            entityliving.setLocationAndAngles((double)f, (double)i3, (double)f1, worldServerIn.rand.nextFloat() * 360.0F, 0.0F);
+                           // SRPMixins fix: custom mob cap for Nexus/Deterrent architects
+                           if (entityliving instanceof com.dhanantry.scapeandrunparasites.entity.ai.misc.EntityPStationaryArchitect) {
+                              int nexusCounter = 0;
+
+                              for (Entity e2 : worldServerIn.loadedEntityList) {
+                                 if (e2 instanceof com.dhanantry.scapeandrunparasites.entity.ai.misc.EntityPStationaryArchitect) {
+                                    nexusCounter++;
+                                 }
+                              }
+
+                              if (nexusCounter >= 15) {
+                                 continue;
+                              }
+                           }
+
                            Result canSpawn = ForgeEventFactory.canEntitySpawn(entityliving, worldServerIn, f, (float)i3, f1, false);
                            if (canSpawn == Result.ALLOW || canSpawn == Result.DEFAULT && entityliving.getCanSpawnHere() && entityliving.isNotColliding()) {
                               if (!ForgeEventFactory.doSpecialSpawn(entityliving, worldServerIn, f, (float)i3, f1)) {
