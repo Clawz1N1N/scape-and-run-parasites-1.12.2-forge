@@ -33,11 +33,25 @@ public class SRPSaveData extends WorldSavedData {
       super(name);
    }
 
+   private static SRPSaveData clientSRPData = null;
+
    public static SRPSaveData get(World world) {
+      // SRPMixins fix: SRP allows clientside read of SRPSaveData, which due to the data setup
+      // will overwrite the serverside data in singleplayer. Return a disposable default instance on the client.
+      if (world.isRemote) {
+         if (clientSRPData == null) {
+            SRPSaveData tmpInstance = instance;
+            instance = new SRPSaveData("SRPMixins_protects_your_phase");
+            clientSRPData = createData(world, null);
+            instance = tmpInstance;
+         }
+
+         return clientSRPData;
+      }
+
       MapStorage storage = world.getMapStorage();
       instance = (SRPSaveData)storage.getOrLoadData(SRPSaveData.class, "srparasites_global_data");
       if (instance == null) {
-         System.out.println("nanissss--------asdddddddddddddddddddddddddddddddddddddddd----");
          instance = new SRPSaveData();
          storage.setData("srparasites_global_data", instance);
          instance = createData(world, storage);
@@ -356,6 +370,34 @@ public class SRPSaveData extends WorldSavedData {
       return 0;
    }
 
+   // SRPMixins fix: minimum point value for each evolution phase (prevents phase decreasing on kills)
+   public int getPhaseMinPoints(byte phase) {
+      switch (phase) {
+         case 1:
+            return SRPConfigSystems.phaseKillsOne;
+         case 2:
+            return SRPConfigSystems.phaseKillsTwo;
+         case 3:
+            return SRPConfigSystems.phaseKillsThree;
+         case 4:
+            return SRPConfigSystems.phaseKillsFour;
+         case 5:
+            return SRPConfigSystems.phaseKillsFive;
+         case 6:
+            return SRPConfigSystems.phaseKillsSix;
+         case 7:
+            return SRPConfigSystems.phaseKillsSeven;
+         case 8:
+            return SRPConfigSystems.phaseKillsEight;
+         case 9:
+            return SRPConfigSystems.phaseKillsNine;
+         case 10:
+            return SRPConfigSystems.phaseKillsTen;
+         default:
+            return 0;
+      }
+   }
+
    public int getTotalKills(int id) {
       for (int i = 0; i < this.dimEPid.size(); i++) {
          if (this.dimEPid.get(i) == id) {
@@ -389,11 +431,19 @@ public class SRPSaveData extends WorldSavedData {
                }
 
                if (this.getDelay(this.getEvolutionPhase(id)) != 0 && this.getCooldown(worldIn, id) != 0 && plus) {
-                  return false;
+                  // SRPMixins fix: no cooldown point-change block when reducing points (carcasses)
+                  if (!(in < 0)) {
+                     return false;
+                  }
                }
 
                if (plus) {
                   int kills = this.dimEPtotalKills.get(i);
+                  // SRPMixins fix: do not allow point reduction below the current phase minimum (prevents phase underflow)
+                  if (in < 0 && this.getEvolutionPhase(id) >= 0) {
+                     in = Math.max(in, this.getPhaseMinPoints(this.getEvolutionPhase(id)) - kills);
+                  }
+
                   kills += in;
                   if (kills < 0 && this.getEvolutionPhase(id) >= 0) {
                      kills = 0;
@@ -594,7 +644,8 @@ public class SRPSaveData extends WorldSavedData {
             dim = Integer.parseInt(here[0]);
             if (worldId == dim) {
                p = Byte.parseByte(here[1]);
-               if (p == phase) {
+               // SRPMixins fix: check currphase >= lockphase instead of currphase == lockphase
+               if (p <= phase) {
                   id = Integer.parseInt(here[2]);
                   if (this.unlockParasite(id)) {
                      ParasiteEventEntity.alertAllPlayerSer(SRPConfigSystems.evolutionParasiteLockMessage, w);

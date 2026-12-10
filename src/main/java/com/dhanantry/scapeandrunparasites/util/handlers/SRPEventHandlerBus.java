@@ -557,7 +557,7 @@ public class SRPEventHandlerBus {
 
    @SubscribeEvent
    public void entityPlayer(EntityInteractSpecific event) {
-      int heart = ParasiteEventWorld.canBiomeStillExist(event.getWorld(), event.getPos(), false);
+      // SRPMixins fix: this handler caused accidental phase resets, functionality removed
    }
 
    @SideOnly(Side.CLIENT)
@@ -598,7 +598,8 @@ public class SRPEventHandlerBus {
             if (event.getEntity() instanceof EntityPlayer) {
                if (((EntityPlayer)event.getEntity()).capabilities.isFlying) {
                   event.setAmount(event.getAmount() * SRPConfigSystems.fearAirDamage * (float)(in.getActivePotionEffect(SRPPotions.FEAR_E).getAmplifier() + 1));
-               } else if (!event.getEntity().onGround) {
+               } else if (false) {
+                  // SRPMixins fix: fear only applies air damage when flying, not while jumping/falling
                   event.setAmount(event.getAmount() * SRPConfigSystems.fearAirDamage * (float)(in.getActivePotionEffect(SRPPotions.FEAR_E).getAmplifier() + 1));
                }
             }
@@ -1253,11 +1254,29 @@ public class SRPEventHandlerBus {
       }
    }
 
+   private static final java.util.Map<Integer, Long> srpmixins$lastWakeInDimension = new java.util.HashMap<>();
+
    @SubscribeEvent
    public void playerUp(PlayerWakeUpEvent event) {
+      // SRPMixins fix: skipping the night wakes players via WorldServer.wakeAllPlayers without updateWorld
+      if (event.updateWorld()) {
+         return;
+      }
+
       if (SRPConfigSystems.useEvolution && !event.getEntity().world.isRemote) {
          SRPSaveData data = SRPSaveData.get(event.getEntityPlayer().world);
          World world = event.getEntityPlayer().world;
+
+         // SRPMixins fix: multiplayer sleeping penalty counted only once per sleeping group, not per player
+         int dimension = world.provider.getDimension();
+         long currTime = world.getTotalWorldTime();
+         Long lastWake = srpmixins$lastWakeInDimension.get(dimension);
+         if (lastWake != null && currTime < lastWake + 1000L) {
+            return;
+         }
+
+         srpmixins$lastWakeInDimension.put(dimension, currTime);
+
          if (event.getEntity().world.getWorldTime() % (long)SRPConfig.dayTickValue < 13000L) {
             int bonus = 1;
             if (data.getEvolutionPhase(world.provider.getDimension()) >= SRPConfigSystems.evolutionSleepDenied) {
