@@ -509,7 +509,8 @@ public class EntityCrux extends EntityPCrude implements EntityCutomAttack {
       return in == Blocks.AIR
          || in instanceof BlockLiquid
          || !state.isFullBlock()
-         || state.getBlockHardness(this.world, pos) <= 0.0F
+         // SRPMixins fix: allow breaking zero-hardness blocks
+         || state.getBlockHardness(this.world, pos) < 0.0F
          || this.blockException(in.getRegistryName().toString());
    }
 }
