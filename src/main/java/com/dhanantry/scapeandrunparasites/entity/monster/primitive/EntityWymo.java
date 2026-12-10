@@ -210,6 +210,11 @@ public class EntityWymo extends EntityPPrimitive implements EntityCutomAttack {
 
    @Override
    public boolean attackEntityFrom(DamageSource source, float amount) {
+      // SRPMixins fix: fully tunneled parasites are immune to everything except the void and /kill
+      if (!this.world.isRemote && !this.getBurrowed() && this.height < 1.0F && source != DamageSource.OUT_OF_WORLD) {
+         return false;
+      }
+
       if (this.world.isRemote) {
          return false;
       } else if (source == DamageSource.IN_WALL) {

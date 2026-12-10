@@ -113,7 +113,9 @@ public class EntityNak extends EntityPStationary {
                      this.tak = 0;
                      if (this.canEntityBeSeen(this.getAttackTarget()) && this.getDistanceSq(this.getAttackTarget()) < 25.0) {
                         this.setParasiteStatus(3);
-                        this.getAttackTarget().addPotionEffect(new PotionEffect(MobEffects.SLOWNESS, 80, 2, false, false));
+                        if (!this.world.isRemote) {
+                           this.getAttackTarget().addPotionEffect(new PotionEffect(MobEffects.SLOWNESS, 80, 2, false, false));
+                        }
                         this.setTargetedEntity(this.getAttackTarget().getEntityId());
                         this.getNavigator().tryMoveToEntityLiving(this.getAttackTarget(), 0.0);
                      } else {
@@ -164,8 +166,9 @@ public class EntityNak extends EntityPStationary {
 
    @Override
    protected boolean processInteract(EntityPlayer player, EnumHand hand) {
+      // SRPMixins fix: client always returned true, cancelling all right-click actions
       if (this.world.isRemote) {
-         return true;
+         return super.processInteract(player, hand);
       } else {
          Item wea = player.getItemStackFromSlot(EntityEquipmentSlot.MAINHAND).getItem();
          if (wea != SRPItems.itembase) {
