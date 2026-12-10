@@ -1217,7 +1217,8 @@ public abstract class EntityParasiteBase extends EntityMob {
 
    public IEntityLivingData onInitialSpawn(DifficultyInstance difficulty, IEntityLivingData livingdata) {
       IEntityLivingData floo = super.onInitialSpawn(difficulty, livingdata);
-      if (SRPConfigSystems.useEvolution) {
+      // SRPMixins fix: skip phase-based stat initialization client side (phase reset protection)
+      if (!this.world.isRemote && SRPConfigSystems.useEvolution) {
          this.phaseCreated = SRPSaveData.get(this.world).getEvolutionPhase(this.world.provider.getDimension());
          if (this.phaseCreated >= SRPConfigSystems.evolutionParasiteStatIncrease) {
             this.getEntityAttribute(SharedMonsterAttributes.MAX_HEALTH)
@@ -1671,8 +1672,12 @@ public abstract class EntityParasiteBase extends EntityMob {
                         IBlockState iblockstate = this.world.getBlockState(blockpos);
                         Block block = iblockstate.getBlock();
                         float bHard = iblockstate.getBlockHardness(this.world, blockpos);
+                        // SRPMixins fix: allow breaking zero-hardness blocks (slime, tnt, etc)
+                        if (bHard == 0.0F) {
+                           bHard = Float.MIN_VALUE;
+                        }
+
                         if (bHard <= this.getBlockH()
-                           && bHard > 0.0F
                            && (!(block instanceof IMetaName) || block == SRPBlocks.ParasiteCanister)
                            && block != SRPBlocks.BiomeHeart
                            && block != SRPBlocks.ColonyHeart

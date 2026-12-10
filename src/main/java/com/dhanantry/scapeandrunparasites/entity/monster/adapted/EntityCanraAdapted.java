@@ -45,7 +45,7 @@ import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
-public class EntityCanraAdapted extends EntityPAdapted implements EntityCanSummon, EntityBodyParts {
+public class EntityCanraAdapted extends EntityPAdapted implements EntityCanSummon, EntityBodyParts, com.dhanantry.scapeandrunparasites.util.handlers.SRPTendrilSync.ISyncsTendrils {
    private EntityBody leftTendril;
    private EntityBody rightTendril;
    private float leftTendrilHealth;
@@ -468,6 +468,18 @@ public class EntityCanraAdapted extends EntityPAdapted implements EntityCanSummo
                this.limit = 0;
             }
          }
+      }
+   }
+
+   // SRPMixins fix: tendrils were reappearing on chunk reload because tracking clients were never told they were destroyed
+   @Override
+   public void srpmixins$onTracking() {
+      if (this.leftTendrilHealth <= 0.0F) {
+         this.world.setEntityState(this, (byte)11);
+      }
+
+      if (this.rightTendrilHealth <= 0.0F) {
+         this.world.setEntityState(this, (byte)22);
       }
    }
 }

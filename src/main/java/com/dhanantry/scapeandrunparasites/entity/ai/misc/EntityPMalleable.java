@@ -148,12 +148,18 @@ public abstract class EntityPMalleable extends EntityParasiteBase {
          }
 
          if (source != DamageSource.OUT_OF_WORLD && source != DamageSource.IN_WALL) {
-            if ((source == DamageSource.IN_FIRE || source == DamageSource.ON_FIRE) && this.rand.nextDouble() < this.chanceLearnFire) {
+            // SRPMixins fix: any damage while burning (and without fire resistance) can fail adaptation
+            if (((source == DamageSource.IN_FIRE || source == DamageSource.ON_FIRE)
+                     || (this.isBurning() && !this.isPotionActive(MobEffects.FIRE_RESISTANCE)))
+               && this.rand.nextDouble() < this.chanceLearnFire) {
                this.onFireA = SRPConfig.fireTickWindow;
             }
 
             float times = 0.0F;
-            if (source.getImmediateSource() instanceof EntityLivingBase) {
+            // SRPMixins fix: indirect damage should adapt to the damage type, not the attacker's held item
+            if (source instanceof net.minecraft.util.EntityDamageSourceIndirect) {
+               times = (float)this.hasResistance(source.getDamageType(), (byte)2);
+            } else if (source.getImmediateSource() instanceof EntityLivingBase) {
                if (source.getImmediateSource() instanceof EntityPlayer) {
                   times = (float)this.hasResistance(
                      ((EntityPlayer)source.getImmediateSource()).getItemStackFromSlot(EntityEquipmentSlot.MAINHAND).getItem().getRegistryName().toString(), (byte)1
@@ -222,8 +228,9 @@ public abstract class EntityPMalleable extends EntityParasiteBase {
 
    @Override
    protected boolean processInteract(EntityPlayer player, EnumHand hand) {
+      // SRPMixins fix: client always returned true, cancelling all right-click actions (shields, potions, etc)
       if (this.world.isRemote) {
-         return true;
+         return super.processInteract(player, hand);
       } else {
          Item wea = player.getItemStackFromSlot(EntityEquipmentSlot.MAINHAND).getItem();
          if (wea != SRPItems.itembase) {

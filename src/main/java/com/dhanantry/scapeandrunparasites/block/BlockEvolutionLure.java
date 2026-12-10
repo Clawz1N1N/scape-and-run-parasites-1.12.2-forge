@@ -155,41 +155,41 @@ public class BlockEvolutionLure extends BlockBase implements IMetaName {
 
             switch ((BlockEvolutionLure.EnumType)state.getValue(VARIANT)) {
                case EIGHT:
-                  data.setCooldown(SRPConfigSystems.luredValueEight, worldIn, worldIn.provider.getDimension());
+                  data.setCooldown(SRPConfigSystems.luredValueEight + data.getCooldown(worldIn, worldIn.provider.getDimension()), worldIn, worldIn.provider.getDimension());
                   playerIn.sendStatusMessage(new TextComponentTranslation("message.srparasites.lureb", new Object[0]), true);
                   break;
                case FIVE:
-                  data.setCooldown(SRPConfigSystems.luredValueFive, worldIn, worldIn.provider.getDimension());
+                  data.setCooldown(SRPConfigSystems.luredValueFive + data.getCooldown(worldIn, worldIn.provider.getDimension()), worldIn, worldIn.provider.getDimension());
                   playerIn.sendStatusMessage(new TextComponentTranslation("message.srparasites.lureb", new Object[0]), true);
                   break;
                case FOUR:
-                  data.setCooldown(SRPConfigSystems.luredValueFour, worldIn, worldIn.provider.getDimension());
+                  data.setCooldown(SRPConfigSystems.luredValueFour + data.getCooldown(worldIn, worldIn.provider.getDimension()), worldIn, worldIn.provider.getDimension());
                   playerIn.sendStatusMessage(new TextComponentTranslation("message.srparasites.lureb", new Object[0]), true);
                   break;
                case ONE:
-                  data.setCooldown(SRPConfigSystems.luredValueOne, worldIn, worldIn.provider.getDimension());
+                  data.setCooldown(SRPConfigSystems.luredValueOne + data.getCooldown(worldIn, worldIn.provider.getDimension()), worldIn, worldIn.provider.getDimension());
                   playerIn.sendStatusMessage(new TextComponentTranslation("message.srparasites.lureb", new Object[0]), true);
                   break;
                case SEVEN:
-                  data.setCooldown(SRPConfigSystems.luredValueSeven, worldIn, worldIn.provider.getDimension());
+                  data.setCooldown(SRPConfigSystems.luredValueSeven + data.getCooldown(worldIn, worldIn.provider.getDimension()), worldIn, worldIn.provider.getDimension());
                   playerIn.sendStatusMessage(new TextComponentTranslation("message.srparasites.lureb", new Object[0]), true);
                   break;
                case SIX:
-                  data.setCooldown(SRPConfigSystems.luredValueSix, worldIn, worldIn.provider.getDimension());
+                  data.setCooldown(SRPConfigSystems.luredValueSix + data.getCooldown(worldIn, worldIn.provider.getDimension()), worldIn, worldIn.provider.getDimension());
                   playerIn.sendStatusMessage(new TextComponentTranslation("message.srparasites.lureb", new Object[0]), true);
                   break;
                case THREE:
-                  data.setCooldown(SRPConfigSystems.luredValueThree, worldIn, worldIn.provider.getDimension());
+                  data.setCooldown(SRPConfigSystems.luredValueThree + data.getCooldown(worldIn, worldIn.provider.getDimension()), worldIn, worldIn.provider.getDimension());
                   playerIn.sendStatusMessage(new TextComponentTranslation("message.srparasites.lureb", new Object[0]), true);
                   break;
                case TWO:
-                  data.setCooldown(SRPConfigSystems.luredValueTwo, worldIn, worldIn.provider.getDimension());
+                  data.setCooldown(SRPConfigSystems.luredValueTwo + data.getCooldown(worldIn, worldIn.provider.getDimension()), worldIn, worldIn.provider.getDimension());
                   playerIn.sendStatusMessage(new TextComponentTranslation("message.srparasites.lureb", new Object[0]), true);
                case NINE:
-                  data.setCooldown(SRPConfigSystems.luredValueNine, worldIn, worldIn.provider.getDimension());
+                  data.setCooldown(SRPConfigSystems.luredValueNine + data.getCooldown(worldIn, worldIn.provider.getDimension()), worldIn, worldIn.provider.getDimension());
                   playerIn.sendStatusMessage(new TextComponentTranslation("message.srparasites.lureb", new Object[0]), true);
                case TEN:
-                  data.setCooldown(SRPConfigSystems.luredValueTen, worldIn, worldIn.provider.getDimension());
+                  data.setCooldown(SRPConfigSystems.luredValueTen + data.getCooldown(worldIn, worldIn.provider.getDimension()), worldIn, worldIn.provider.getDimension());
                   playerIn.sendStatusMessage(new TextComponentTranslation("message.srparasites.lureb", new Object[0]), true);
             }
          }
@@ -312,10 +312,16 @@ public class BlockEvolutionLure extends BlockBase implements IMetaName {
    }
 
    private boolean checkBlocks(World worldIn, BlockPos pos, BlockEvolutionLure.EnumType t) {
-      return worldIn.getBlockState(pos.north(3).east(3)).getBlock() == SRPBlocks.evolutionLure
-         && worldIn.getBlockState(pos.north(3).west(3)).getBlock() == SRPBlocks.evolutionLure
-         && worldIn.getBlockState(pos.south(3).east(3)).getBlock() == SRPBlocks.evolutionLure
-         && worldIn.getBlockState(pos.south(3).west(3)).getBlock() == SRPBlocks.evolutionLure;
+      // SRPMixins fix: carcass needs all lures to be the same type
+      return srpmixins$isLureOfType(worldIn, pos.north(3).east(3), t)
+         && srpmixins$isLureOfType(worldIn, pos.north(3).west(3), t)
+         && srpmixins$isLureOfType(worldIn, pos.south(3).east(3), t)
+         && srpmixins$isLureOfType(worldIn, pos.south(3).west(3), t);
+   }
+
+   private static boolean srpmixins$isLureOfType(World worldIn, BlockPos pos, BlockEvolutionLure.EnumType t) {
+      IBlockState state = worldIn.getBlockState(pos);
+      return state.getBlock() == SRPBlocks.evolutionLure && state.getValue(VARIANT) == t;
    }
 
    public static enum EnumType implements IStringSerializable {

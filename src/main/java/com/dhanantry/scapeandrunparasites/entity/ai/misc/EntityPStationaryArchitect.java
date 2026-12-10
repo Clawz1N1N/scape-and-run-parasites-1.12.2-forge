@@ -102,13 +102,15 @@ public abstract class EntityPStationaryArchitect extends EntityPStationary imple
 
    protected void freeDead() {
       if (!this.world.isRemote && this.isDead) {
-         if (this.convert || this.getRSChance(this.phaseCreated) == 0.0) {
+         // SRPMixins fix: when evolution is disabled, use the non-evolution revert chance so beckon upgrades don't revert blocks
+         double revertChance = SRPConfigSystems.useEvolution ? this.getRSChance(this.phaseCreated) : SRPConfigSystems.rschance;
+         if (this.convert || revertChance == 0.0) {
             World world = this.world;
             BlockPos floor = new BlockPos(this).down();
             Block bbb = world.getBlockState(floor).getBlock();
             if (bbb == SRPBlocks.InfestedStain || bbb == SRPBlocks.InfestedRubble) {
                int meta = bbb.getMetaFromState(world.getBlockState(floor));
-               if (meta <= SRPConfigSystems.rsBlockRevertStage && meta <= this.stage || this.getRSChance(this.phaseCreated) == 0.0) {
+               if (meta <= SRPConfigSystems.rsBlockRevertStage && meta <= this.stage || revertChance == 0.0) {
                   this.world.setBlockState(floor, SRPBlocks.InfestedStain.getDefaultState().withProperty(BlockInfestedStain.STAGE, 5));
                   world.updateBlockTick(floor, SRPBlocks.InfestedStain.getDefaultState().withProperty(BlockInfestedStain.STAGE, 5).getBlock(), 40, 5);
                }

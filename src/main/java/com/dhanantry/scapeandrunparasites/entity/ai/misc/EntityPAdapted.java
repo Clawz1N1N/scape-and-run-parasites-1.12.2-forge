@@ -103,6 +103,12 @@ public abstract class EntityPAdapted extends EntityPMalleable {
 
    @Override
    protected void despawnEntity() {
+      // SRPMixins fix: never run despawn logic client side (phase reset protection)
+      if (this.world.isRemote) {
+         super.despawnEntity();
+         return;
+      }
+
       if (!SRPConfigSystems.useEvolution) {
          super.despawnEntity();
       } else {
@@ -118,16 +124,14 @@ public abstract class EntityPAdapted extends EntityPMalleable {
                double d2 = entity.posZ - this.posZ;
                double d3 = d0 * d0 + d1 * d1 + d2 * d2;
                if (flag && d3 > 16384.0) {
-                  SRPSaveData data = SRPSaveData.get(this.world);
-                  data.setTotalKills(this.world.provider.getDimension(), SRPConfigSystems.valueEvolutionDespawn, true, this.world, true);
+                  this.srpmixins$applyDespawnPenalty();
                   this.spawnCyst();
                   this.storeBefDes();
                   this.setDead();
                }
 
                if (this.idleTime > 600 && this.rand.nextInt(800) == 0 && d3 > 1024.0 && flag) {
-                  SRPSaveData data = SRPSaveData.get(this.world);
-                  data.setTotalKills(this.world.provider.getDimension(), SRPConfigSystems.valueEvolutionDespawn, true, this.world, true);
+                  this.srpmixins$applyDespawnPenalty();
                   this.spawnCyst();
                   this.storeBefDes();
                   this.setDead();
@@ -138,13 +142,22 @@ public abstract class EntityPAdapted extends EntityPMalleable {
          } else if (result == Result.DENY) {
             this.idleTime = 0;
          } else {
-            SRPSaveData data = SRPSaveData.get(this.world);
-            data.setTotalKills(this.world.provider.getDimension(), SRPConfigSystems.valueEvolutionDespawn, true, this.world, true);
+            this.srpmixins$applyDespawnPenalty();
             this.spawnCyst();
             this.storeBefDes();
             this.setDead();
          }
       }
+   }
+
+   // SRPMixins fix: Adapted mobs that despawn instantly after spawn should not give a point penalty
+   private void srpmixins$applyDespawnPenalty() {
+      if (this.ticksExisted < 5) {
+         return;
+      }
+
+      SRPSaveData data = SRPSaveData.get(this.world);
+      data.setTotalKills(this.world.provider.getDimension(), SRPConfigSystems.valueEvolutionDespawn, true, this.world, true);
    }
 
    @Override

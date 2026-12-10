@@ -96,7 +96,7 @@ public class EntityAINexusGrow extends EntityAIBase {
       if (this.dimLock >= this.venkrolCurrentStage + 1) {
          this.canGrow = false;
       } else {
-         if (SRPConfigSystems.useEvolution) {
+         if (!this.parent.world.isRemote && SRPConfigSystems.useEvolution) {
             Random rand = new Random();
             switch (SRPSaveData.get(this.parent.world).getEvolutionPhase(this.parent.world.provider.getDimension())) {
                case -1:

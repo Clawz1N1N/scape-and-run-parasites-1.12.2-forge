@@ -624,7 +624,7 @@ public class EntityParasiticScent extends Entity {
                samuel.setPosition((double)poss.getX() + 0.5, (double)poss.getY(), (double)poss.getZ() + 0.5);
                if (!samuel.world.getCollisionBoxes(samuel, samuel.getEntityBoundingBox().expand(1.0, 7.0, 1.0)).isEmpty()) {
                   samuel.setDead();
-                  System.out.println("hitbox skill issue");
+                  // SRPMixins: debug log removed
                   return 0;
                } else {
                   samuel.dangerArea = this.getareaValue();
@@ -694,16 +694,12 @@ public class EntityParasiticScent extends Entity {
    }
 
    public boolean checkIfScentAlone(EntityParasiticScent scent) {
-      List<BlockPos> scentsLoadedPositions = new ArrayList<>();
+      // SRPMixins fix (performance): only scan nearby scent entities instead of every loaded entity
+      AxisAlignedBB searchBox = new AxisAlignedBB(scent.getPosition()).grow((double)SRPConfigSystems.scentSpacing);
+      List<EntityParasiticScent> nearbyScents = this.world.getEntitiesWithinAABB(EntityParasiticScent.class, searchBox);
 
-      for (Entity entity : this.world.loadedEntityList) {
-         if (entity instanceof EntityParasiticScent && entity != scent) {
-            scentsLoadedPositions.add(entity.getPosition());
-         }
-      }
-
-      for (BlockPos s : scentsLoadedPositions) {
-         if (scent.getDistance((double)s.getX(), (double)s.getY(), (double)s.getZ()) <= (double)SRPConfigSystems.scentSpacing) {
+      for (EntityParasiticScent other : nearbyScents) {
+         if (other != scent && scent.getDistance(other) <= (double)SRPConfigSystems.scentSpacing) {
             return false;
          }
       }
@@ -717,37 +713,7 @@ public class EntityParasiticScent extends Entity {
 
    public void onCollideWithPlayer(EntityPlayer entityIn) {
       if (this.ticksExisted % 20 == 0 && !entityIn.world.isRemote) {
-         System.out
-            .println(
-               "\n id "
-                  + this.getEntityId()
-                  + "\n scent state "
-                  + this.scentState
-                  + "\n active "
-                  + this.active
-                  + "\n danger "
-                  + this.dangerToUs
-                  + "\n delay "
-                  + this.delay
-                  + "\n total life "
-                  + this.lifeTicks
-                  + "\n current life "
-                  + this.currentL
-                  + "\n targetScent is null "
-                  + (this.getTargetToKill() == null)
-                  + "\n level "
-                  + this.scentLevel
-                  + "\n targetScent name "
-                  + (this.getTargetToKill() != null ? this.getTargetToKill().getClass().toString() : " b ")
-                  + "\n min max mob "
-                  + this.minmob
-                  + " "
-                  + this.maxmob
-                  + "\n loop "
-                  + this.loopLife
-                  + "\n fail "
-                  + this.failing
-            );
+         // SRPMixins: scent debug log removed
       }
 
       super.onCollideWithPlayer(entityIn);
