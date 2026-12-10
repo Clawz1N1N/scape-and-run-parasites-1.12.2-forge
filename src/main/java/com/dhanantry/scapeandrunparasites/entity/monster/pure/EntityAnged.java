@@ -34,7 +34,7 @@ import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
-public class EntityAnged extends EntityPPure implements IRangedAttackMob, EntityBodyParts {
+public class EntityAnged extends EntityPPure implements IRangedAttackMob, EntityBodyParts, com.dhanantry.scapeandrunparasites.util.handlers.SRPTendrilSync.ISyncsTendrils {
    private EntityBody leftTendril;
    private EntityBody rightTendril;
    private float leftTendrilHealth;
@@ -265,6 +265,18 @@ public class EntityAnged extends EntityPPure implements IRangedAttackMob, Entity
          this.rightTendrilHealth = 0.0F;
       } else {
          super.handleStatusUpdate(id);
+      }
+   }
+
+   // SRPMixins fix: tendrils were reappearing on chunk reload because tracking clients were never told they were destroyed
+   @Override
+   public void srpmixins$onTracking() {
+      if (this.leftTendrilHealth <= 0.0F) {
+         this.world.setEntityState(this, (byte)11);
+      }
+
+      if (this.rightTendrilHealth <= 0.0F) {
+         this.world.setEntityState(this, (byte)22);
       }
    }
 }

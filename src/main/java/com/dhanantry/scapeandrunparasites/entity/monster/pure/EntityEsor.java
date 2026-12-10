@@ -46,7 +46,7 @@ import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
-public class EntityEsor extends EntityPPure implements EntityCutomAttack, EntityBodyParts {
+public class EntityEsor extends EntityPPure implements EntityCutomAttack, EntityBodyParts, com.dhanantry.scapeandrunparasites.util.handlers.SRPTendrilSync.ISyncsTendrils {
    private float attackTimer;
    private boolean up;
    private EntityBody leftTendril;
@@ -488,6 +488,18 @@ public class EntityEsor extends EntityPPure implements EntityCutomAttack, Entity
                }
             }
          }
+      }
+   }
+
+   // SRPMixins fix: tendrils were reappearing on chunk reload because tracking clients were never told they were destroyed
+   @Override
+   public void srpmixins$onTracking() {
+      if (this.leftTendrilHealth <= 0.0F) {
+         this.world.setEntityState(this, (byte)11);
+      }
+
+      if (this.rightTendrilHealth <= 0.0F) {
+         this.world.setEntityState(this, (byte)22);
       }
    }
 }

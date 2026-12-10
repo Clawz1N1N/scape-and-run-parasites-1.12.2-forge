@@ -221,7 +221,7 @@ public class SRPItems {
       livingcore = new ItemBase("living_core", 1, (byte)10);
       vileshell = new ItemBase("vile_shell", 1, (byte)11);
       hardbone = new ItemBase("hardened_bone_handle", 1, (byte)12);
-      bone = new ItemBase("bone", 1, (byte)13);
+      bone = new ItemBase("bone", 16, (byte)13);
       itemlurecomponent1 = new ItemLure("lurecomponent1", 16, (byte)1);
       itemlurecomponent2 = new ItemLure("lurecomponent2", 16, (byte)2);
       itemlurecomponent3 = new ItemLure("lurecomponent3", 16, (byte)3);
